@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Goodreads → BPL</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f8f6f3;
+            color: #2c2c2c;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 0.4rem;
+        }
+
+        header h1 span { color: #b04632; }
+
+        header p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        .search-box {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 1rem;
+        }
+
+        .search-box label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 0.4rem;
+            color: #444;
+        }
+
+        .input-row {
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-end;
+        }
+
+        .input-group { flex: 1; }
+
+        .input-group input, .input-group select {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: border-color 0.2s;
+            background: #fff;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            outline: none;
+            border-color: #b04632;
+        }
+
+        .btn {
+            padding: 0.65rem 1.5rem;
+            background: #b04632;
+            color: #fff;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn:hover { background: #933b2a; }
+        .btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        .help-text {
+            font-size: 0.8rem;
+            color: #888;
+            margin-top: 0.5rem;
+        }
+
+        .help-text a { color: #b04632; }
+
+        .settings-toggle {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            margin-bottom: 2rem;
+            overflow: hidden;
+        }
+
+        .settings-header {
+            padding: 0.85rem 1.25rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #666;
+            user-select: none;
+        }
+
+        .settings-header:hover { color: #444; }
+
+        .settings-header .arrow {
+            transition: transform 0.2s;
+            font-size: 0.7rem;
+        }
+
+        .settings-header .arrow.open { transform: rotate(90deg); }
+
+        .settings-body {
+            display: none;
+            padding: 0 1.25rem 1rem;
+        }
+
+        .settings-body.open { display: block; }
+
+        .settings-body .input-row { margin-bottom: 0.5rem; }
+
+        .settings-saved {
+            font-size: 0.78rem;
+            color: #2e7d32;
+            margin-top: 0.3rem;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .settings-saved.show { opacity: 1; }
+
+        .status {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .status.error { color: #b04632; }
+
+        .spinner {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            border: 3px solid #ddd;
+            border-top-color: #b04632;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-bottom: 0.5rem;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+
+        .results-header h2 {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .results-count {
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .filter-bar {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.25rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 0.35rem 0.85rem;
+            border: 1.5px solid #ddd;
+            border-radius: 20px;
+            background: #fff;
+            font-size: 0.82rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #555;
+        }
+
+        .filter-btn:hover { border-color: #b04632; color: #b04632; }
+        .filter-btn.active { background: #b04632; color: #fff; border-color: #b04632; }
+
+        .book-card {
+            background: #fff;
+            border-radius: 12px;
+            padding: 1.25rem;
+            margin-bottom: 0.75rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            display: flex;
+            gap: 1rem;
+            align-items: flex-start;
+            transition: box-shadow 0.2s;
+        }
+
+        .book-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+
+        .book-cover {
+            width: 60px;
+            min-width: 60px;
+            height: 90px;
+            border-radius: 4px;
+            object-fit: cover;
+            background: #eee;
+        }
+
+        .book-cover-placeholder {
+            width: 60px;
+            min-width: 60px;
+            height: 90px;
+            border-radius: 4px;
+            background: #e8e4df;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .book-info { flex: 1; min-width: 0; }
+
+        .book-title {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 0.15rem;
+            color: #1a1a1a;
+        }
+
+        .book-title a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .book-title a:hover { color: #b04632; }
+
+        .book-author {
+            font-size: 0.85rem;
+            color: #777;
+            margin-bottom: 0.75rem;
+        }
+
+        .availability {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 0.3rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: opacity 0.2s;
+        }
+
+        .badge:hover { opacity: 0.85; }
+        .badge-available { background: #e8f5e9; color: #2e7d32; }
+        .badge-waitlist { background: #fff3e0; color: #e65100; }
+        .badge-catalog { background: #e3f2fd; color: #1565c0; }
+        .badge-not-found { background: #f5f5f5; color: #999; }
+        .badge-hold { background: #ede7f6; color: #5e35b1; cursor: pointer; }
+        .badge-borrow { background: #e8f5e9; color: #2e7d32; cursor: pointer; }
+        .badge-physical { background: #e8f5e9; color: #2e7d32; }
+        .badge-physical-out { background: #fff3e0; color: #e65100; }
+        .badge-physical-none { background: #f5f5f5; color: #999; }
+
+        .sort-bar {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+            margin-bottom: 1.25rem;
+            font-size: 0.82rem;
+            color: #666;
+        }
+
+        .sort-bar select {
+            padding: 0.3rem 0.6rem;
+            border: 1.5px solid #ddd;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            background: #fff;
+            cursor: pointer;
+        }
+
+        .sort-bar select:focus { outline: none; border-color: #b04632; }
+
+        .physical-detail {
+            font-size: 0.72rem;
+            color: #888;
+            margin-top: 0.2rem;
+        }
+
+        .badge-my-hold {
+            background: #e8eaf6;
+            color: #283593;
+            cursor: pointer;
+            border: 1.5px dashed #7986cb;
+        }
+
+        .book-detail-toggle {
+            display: inline-block;
+            font-size: 0.75rem;
+            color: #999;
+            cursor: pointer;
+            margin-top: 0.4rem;
+            user-select: none;
+        }
+
+        .book-detail-toggle:hover { color: #b04632; }
+
+        .book-detail {
+            display: none;
+            margin-top: 0.5rem;
+            padding: 0.65rem 0.75rem;
+            background: #faf9f7;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            color: #444;
+        }
+
+        .book-detail.open { display: block; }
+
+        .book-rating {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            font-weight: 600;
+            color: #e6a817;
+            margin-right: 0.6rem;
+        }
+
+        .book-meta {
+            font-size: 0.78rem;
+            color: #888;
+            margin-bottom: 0.35rem;
+        }
+
+        .book-desc {
+            font-size: 0.82rem;
+            color: #555;
+            line-height: 1.55;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #333;
+            color: #fff;
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            transition: transform 0.3s ease;
+            z-index: 100;
+        }
+
+        .toast.show { transform: translateX(-50%) translateY(0); }
+
+        @media (max-width: 600px) {
+            .input-row { flex-direction: column; }
+            .btn { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Goodreads → <span>Brooklyn Public Library</span></h1>
+            <p>Find which books on your shelf are available at BPL</p>
+        </header>
+
+        <div class="search-box">
+            <div class="input-row">
+                <div class="input-group">
+                    <label for="userId">Goodreads User ID</label>
+                    <input type="text" id="userId" placeholder="e.g. 12345678">
+                </div>
+                <div class="input-group" style="max-width: 180px;">
+                    <label for="shelf">Shelf</label>
+                    <select id="shelf">
+                        <option value="to-read">To Read</option>
+                        <option value="currently-reading">Currently Reading</option>
+                        <option value="read">Read</option>
+                    </select>
+                </div>
+                <button class="btn" id="searchBtn" onclick="doSearch()">Search</button>
+            </div>
+            <p class="help-text">
+                Find your user ID in your Goodreads profile URL:
+                goodreads.com/user/show/<strong>12345678</strong>.
+                Your shelf must be <a href="https://help.goodreads.com/s/article/How-do-I-change-my-Privacy-settings" target="_blank">set to public</a>.
+            </p>
+        </div>
+
+        <div class="settings-toggle">
+            <div class="settings-header" onclick="toggleSettings()">
+                <span id="settingsLabel">BPL Card (optional — for quick login)</span>
+                <span class="arrow" id="settingsArrow">▶</span>
+            </div>
+            <div class="settings-body" id="settingsBody">
+                <div class="input-row">
+                    <div class="input-group">
+                        <label for="bplCard">Library Card Number</label>
+                        <input type="text" id="bplCard" placeholder="e.g. 21111012345678" oninput="saveSettings()">
+                    </div>
+                </div>
+                <p class="help-text">
+                    Stored only in your browser. Never sent to our server.
+                    When you click "Borrow" or "Place Hold," your card number is copied to your clipboard so you can paste it on OverDrive.
+                </p>
+                <div class="settings-saved" id="settingsSaved">Saved to your browser</div>
+            </div>
+        </div>
+
+        <div id="results"></div>
+    </div>
+
+    <div id="toast" class="toast"></div>
+
+    <script>
+        let allBooks = [];
+        let currentFilter = 'all';
+        let currentSort = 'default';
+
+        function getCard() {
+            return localStorage.getItem('bpl_card') || '';
+        }
+
+        function loadSettings() {
+            const card = getCard();
+            const userId = localStorage.getItem('goodreads_user_id') || '';
+            if (card) document.getElementById('bplCard').value = card;
+            if (userId) document.getElementById('userId').value = userId;
+            updateSettingsLabel();
+        }
+
+        function saveSettings() {
+            const card = document.getElementById('bplCard').value.trim();
+            localStorage.setItem('bpl_card', card);
+            updateSettingsLabel();
+
+            const saved = document.getElementById('settingsSaved');
+            saved.classList.add('show');
+            setTimeout(() => saved.classList.remove('show'), 1500);
+        }
+
+        function saveUserId() {
+            const userId = document.getElementById('userId').value.trim();
+            if (userId) localStorage.setItem('goodreads_user_id', userId);
+        }
+
+        function updateSettingsLabel() {
+            const card = getCard();
+            const label = document.getElementById('settingsLabel');
+            if (card) {
+                const masked = card.slice(0, 4) + ' ···· ' + card.slice(-4);
+                label.innerHTML = `BPL Card: <strong style="font-family:monospace;letter-spacing:0.5px">${masked}</strong>`;
+            } else {
+                label.textContent = 'BPL Card (optional — for quick login)';
+            }
+        }
+
+        function toggleSettings() {
+            const body = document.getElementById('settingsBody');
+            const arrow = document.getElementById('settingsArrow');
+            body.classList.toggle('open');
+            arrow.classList.toggle('open');
+        }
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.textContent = msg;
+            t.classList.add('show');
+            setTimeout(() => t.classList.remove('show'), 2000);
+        }
+
+        function copyCard() {
+            const card = getCard();
+            if (!card) return;
+            navigator.clipboard.writeText(card).then(() => {
+                showToast('Card number copied to clipboard');
+            });
+        }
+
+        function getHolds() {
+            try { return JSON.parse(localStorage.getItem('bpl_holds') || '{}'); }
+            catch { return {}; }
+        }
+
+        function isOnHold(bookId) {
+            return !!getHolds()[bookId];
+        }
+
+        function toggleHold(bookId) {
+            const holds = getHolds();
+            if (holds[bookId]) {
+                delete holds[bookId];
+                showToast('Hold removed');
+            } else {
+                holds[bookId] = Date.now();
+                showToast('Marked as on hold');
+            }
+            localStorage.setItem('bpl_holds', JSON.stringify(holds));
+            renderBooks();
+        }
+
+        function markHoldAndOpen(bookId, url) {
+            const holds = getHolds();
+            holds[bookId] = Date.now();
+            localStorage.setItem('bpl_holds', JSON.stringify(holds));
+            copyCard();
+            window.open(url, '_blank');
+            renderBooks();
+        }
+
+        function toggleDetail(bookId) {
+            const el = document.getElementById('detail-' + bookId);
+            if (el) el.classList.toggle('open');
+        }
+
+        async function doSearch() {
+            const userId = document.getElementById('userId').value.trim();
+            const shelf = document.getElementById('shelf').value;
+            const btn = document.getElementById('searchBtn');
+            const resultsDiv = document.getElementById('results');
+
+            if (!userId) {
+                resultsDiv.innerHTML = '<div class="status error">Please enter your Goodreads user ID.</div>';
+                return;
+            }
+
+            saveUserId();
+
+            btn.disabled = true;
+            btn.textContent = 'Searching…';
+            resultsDiv.innerHTML = `
+                <div class="status">
+                    <div class="spinner"></div>
+                    <div>Fetching your shelf & checking BPL availability…</div>
+                    <div style="font-size:0.8rem;color:#999;margin-top:0.3rem;">Checking eBook + physical availability — may take 30-60 seconds</div>
+                </div>`;
+
+            try {
+                const resp = await fetch('/search', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, shelf }),
+                });
+                const data = await resp.json();
+
+                if (!resp.ok) {
+                    resultsDiv.innerHTML = `<div class="status error">${data.error}</div>`;
+                    return;
+                }
+
+                allBooks = data.books;
+                currentFilter = 'all';
+                renderBooks();
+            } catch (e) {
+                resultsDiv.innerHTML = '<div class="status error">Something went wrong. Please try again.</div>';
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Search';
+            }
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            renderBooks();
+        }
+
+        function setSort(val) {
+            currentSort = val;
+            renderBooks();
+        }
+
+        function getWaitDays(book) {
+            if (book.ebook && book.ebook.found) {
+                if (book.ebook.available) return 0;
+                return book.ebook.wait_days || 9999;
+            }
+            return 99999;
+        }
+
+        function sortBooks(books) {
+            const sorted = [...books];
+            switch (currentSort) {
+                case 'wait_asc':
+                    return sorted.sort((a, b) => getWaitDays(a) - getWaitDays(b));
+                case 'wait_desc':
+                    return sorted.sort((a, b) => getWaitDays(b) - getWaitDays(a));
+                case 'available_first':
+                    return sorted.sort((a, b) => {
+                        const aScore = (a.ebook?.available ? 0 : 2) + (a.physical?.available_copies > 0 ? 0 : 1);
+                        const bScore = (b.ebook?.available ? 0 : 2) + (b.physical?.available_copies > 0 ? 0 : 1);
+                        return aScore - bScore;
+                    });
+                default:
+                    return sorted;
+            }
+        }
+
+        function renderBooks() {
+            const resultsDiv = document.getElementById('results');
+
+            const counts = {
+                all: allBooks.length,
+                ebook_available: allBooks.filter(b => b.ebook && b.ebook.available).length,
+                ebook_waitlist: allBooks.filter(b => b.ebook && !b.ebook.available && b.ebook.found).length,
+                physical_available: allBooks.filter(b => b.physical && b.physical.available_copies > 0).length,
+                my_holds: allBooks.filter(b => isOnHold(b.book_id)).length,
+                no_ebook: allBooks.filter(b => !b.ebook || !b.ebook.found).length,
+            };
+
+            let filtered = allBooks;
+            if (currentFilter === 'ebook_available') filtered = allBooks.filter(b => b.ebook && b.ebook.available);
+            else if (currentFilter === 'ebook_waitlist') filtered = allBooks.filter(b => b.ebook && !b.ebook.available && b.ebook.found);
+            else if (currentFilter === 'physical_available') filtered = allBooks.filter(b => b.physical && b.physical.available_copies > 0);
+            else if (currentFilter === 'my_holds') filtered = allBooks.filter(b => isOnHold(b.book_id));
+            else if (currentFilter === 'no_ebook') filtered = allBooks.filter(b => !b.ebook || !b.ebook.found);
+
+            filtered = sortBooks(filtered);
+
+            const filterClass = f => f === currentFilter ? 'filter-btn active' : 'filter-btn';
+
+            let html = `
+                <div class="results-header">
+                    <h2>Your Shelf</h2>
+                    <span class="results-count">${allBooks.length} books (max 100 via RSS)</span>
+                </div>
+                <div class="filter-bar">
+                    <button class="${filterClass('all')}" onclick="setFilter('all')">All (${counts.all})</button>
+                    <button class="${filterClass('ebook_available')}" onclick="setFilter('ebook_available')">eBook Available (${counts.ebook_available})</button>
+                    <button class="${filterClass('ebook_waitlist')}" onclick="setFilter('ebook_waitlist')">eBook Waitlist (${counts.ebook_waitlist})</button>
+                    <button class="${filterClass('physical_available')}" onclick="setFilter('physical_available')">📚 On Shelf (${counts.physical_available})</button>
+                    ${counts.my_holds > 0 ? `<button class="${filterClass('my_holds')}" onclick="setFilter('my_holds')">My Holds (${counts.my_holds})</button>` : ''}
+                    <button class="${filterClass('no_ebook')}" onclick="setFilter('no_ebook')">No eBook (${counts.no_ebook})</button>
+                </div>
+                <div class="sort-bar">
+                    <span>Sort by:</span>
+                    <select onchange="setSort(this.value)">
+                        <option value="default" ${currentSort === 'default' ? 'selected' : ''}>Shelf order</option>
+                        <option value="available_first" ${currentSort === 'available_first' ? 'selected' : ''}>Available first</option>
+                        <option value="wait_asc" ${currentSort === 'wait_asc' ? 'selected' : ''}>Shortest wait</option>
+                        <option value="wait_desc" ${currentSort === 'wait_desc' ? 'selected' : ''}>Longest wait</option>
+                    </select>
+                </div>`;
+
+            for (const book of filtered) {
+                const coverHtml = book.cover_url
+                    ? `<img class="book-cover" src="${book.cover_url}" alt="">`
+                    : `<div class="book-cover-placeholder">📖</div>`;
+
+                const bid = book.book_id;
+                const onHold = isOnHold(bid);
+                let badges = '';
+
+                if (onHold) {
+                    badges += `<span class="badge badge-my-hold" onclick="toggleHold('${bid}')">Hold placed ✕</span>`;
+                }
+
+                if (book.ebook && book.ebook.found) {
+                    if (book.ebook.available) {
+                        badges += `<a class="badge badge-available" href="${book.ebook.overdrive_link}" target="_blank">
+                            ✓ eBook Available (${book.ebook.available_copies} of ${book.ebook.owned_copies} copies)</a>`;
+                        badges += `<a class="badge badge-borrow" href="${book.ebook.overdrive_link}" target="_blank"
+                            onclick="copyCard()">Borrow on OverDrive →</a>`;
+                    } else {
+                        const waitText = book.ebook.wait_days > 0 ? `~${book.ebook.wait_days}d wait` : '';
+                        badges += `<a class="badge badge-waitlist" href="${book.ebook.overdrive_link}" target="_blank">
+                            ⏳ eBook Waitlist (${book.ebook.holds} holds)${waitText ? ' · ' + waitText : ''}</a>`;
+                        badges += `<span class="badge badge-hold" onclick="markHoldAndOpen('${bid}', '${book.ebook.overdrive_link}')">Place Hold →</span>`;
+                    }
+                } else {
+                    badges += `<span class="badge badge-not-found">No eBook found</span>`;
+                }
+
+                const p = book.physical;
+                let physicalDetail = '';
+                if (p && p.found) {
+                    if (p.available_copies > 0) {
+                        badges += `<a class="badge badge-physical" href="${book.catalog_link}" target="_blank"
+                            onclick="copyCard()">📚 On shelf (${p.available_copies} of ${p.total_copies})</a>`;
+                        physicalDetail = p.copies
+                            .filter(c => c.status.toUpperCase().includes('CHECK SHELVES'))
+                            .slice(0, 3)
+                            .map(c => c.location)
+                            .join(' · ');
+                    } else {
+                        const earliest = p.copies
+                            .map(c => { const m = c.status.match(/DUE\s+(\d{2}-\d{2}-\d{2})/); return m ? m[1] : null; })
+                            .filter(Boolean)
+                            .sort()[0];
+                        const dueText = earliest ? ` · Next due ${earliest}` : '';
+                        badges += `<a class="badge badge-physical-out" href="${book.catalog_link}" target="_blank"
+                            onclick="copyCard()">📚 All checked out (${p.total_copies} copies)${dueText}</a>`;
+                    }
+                } else {
+                    badges += `<a class="badge badge-physical-none" href="${book.catalog_link}" target="_blank"
+                        onclick="copyCard()">📚 No physical copy found</a>`;
+                }
+
+                let detailHtml = '';
+                if (book.rating || book.description) {
+                    let metaParts = [];
+                    if (book.rating) metaParts.push(`<span class="book-rating">★ ${book.rating}</span>`);
+                    if (book.num_pages) metaParts.push(`${book.num_pages} pages`);
+                    detailHtml = `
+                        <div class="book-detail-toggle" onclick="toggleDetail('${bid}')">More info ▾</div>
+                        <div class="book-detail" id="detail-${bid}">
+                            <div class="book-meta">${metaParts.join(' · ')}</div>
+                            ${book.description ? `<div class="book-desc">${book.description}</div>` : ''}
+                        </div>`;
+                }
+
+                html += `
+                    <div class="book-card">
+                        ${coverHtml}
+                        <div class="book-info">
+                            <div class="book-title"><a href="${book.goodreads_link}" target="_blank">${book.title}</a></div>
+                            <div class="book-author">${book.author}</div>
+                            <div class="availability">${badges}</div>
+                            ${physicalDetail ? `<div class="physical-detail">📍 ${physicalDetail}</div>` : ''}
+                            ${detailHtml}
+                        </div>
+                    </div>`;
+            }
+
+            if (filtered.length === 0) {
+                html += '<div class="status">No books match this filter.</div>';
+            }
+
+            resultsDiv.innerHTML = html;
+        }
+
+        document.getElementById('userId').addEventListener('keydown', e => {
+            if (e.key === 'Enter') doSearch();
+        });
+
+        loadSettings();
+    </script>
+</body>
+</html>
